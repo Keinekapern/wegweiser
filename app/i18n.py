@@ -950,10 +950,43 @@ _DOC_TRANSIT: dict[str, tuple[str, ...]] = {
            "መድረኽ {platform}", "ኣውቶቡስ {line}", "ትራም {line}", "ካልኦት ኣማራጺታት"),
 }
 
-DOC_KEYS = DOC_KEYS + DOC_EXTRA_KEYS + DOC_TRANSIT_KEYS
+
+# Timetable note when an earlier week was used (timetable data ends before the requested day)
+_DOC_TIMETABLE_OLDER: dict[str, str] = {
+    "de": "Verbindung nach dem Fahrplan vom {date}. Änderungen, etwa durch einen Fahrplanwechsel, möglich – bitte vor der Fahrt prüfen.",
+    "en": "Connection based on the timetable for {date}. Changes, e.g. due to a timetable change, are possible – please check before travelling.",
+    "cs": "Spojení podle jízdního řádu ze dne {date}. Změny, např. kvůli změně jízdního řádu, jsou možné – před cestou prosím ověřte.",
+    "da": "Forbindelse ifølge køreplanen for {date}. Ændringer, f.eks. ved køreplansskift, er mulige – kontrollér venligst før rejsen.",
+    "es": "Conexión según el horario del {date}. Puede haber cambios, p. ej. por un cambio de horario; compruébelo antes del viaje.",
+    "fi": "Yhteys aikataulun {date} mukaan. Muutokset, esim. aikataulumuutoksen vuoksi, ovat mahdollisia – tarkista ennen matkaa.",
+    "fr": "Correspondance selon l’horaire du {date}. Des modifications, p. ex. dues à un changement d’horaire, sont possibles – veuillez vérifier avant le départ.",
+    "gr": "Σύνδεση σύμφωνα με τα δρομολόγια της {date}. Πιθανές αλλαγές, π.χ. λόγω αλλαγής δρομολογίων – ελέγξτε πριν από το ταξίδι.",
+    "he": "חיבור לפי לוח הזמנים של {date}. ייתכנו שינויים, למשל עקב החלפת לוח זמנים – נא לבדוק לפני הנסיעה.",
+    "hu": "Csatlakozás a(z) {date} menetrend szerint. Változások, pl. menetrendváltás miatt, lehetségesek – utazás előtt kérjük, ellenőrizze.",
+    "id": "Koneksi berdasarkan jadwal tanggal {date}. Perubahan, mis. karena pergantian jadwal, dapat terjadi – mohon periksa sebelum berangkat.",
+    "it": "Collegamento secondo l’orario del {date}. Sono possibili modifiche, ad es. per un cambio d’orario – verificare prima del viaggio.",
+    "ja": "{date}の時刻表に基づく接続です。ダイヤ改正などにより変更の可能性があります。出発前にご確認ください。",
+    "nl": "Verbinding volgens de dienstregeling van {date}. Wijzigingen, bijv. door een nieuwe dienstregeling, zijn mogelijk – controleer vóór vertrek.",
+    "nb": "Forbindelse etter rutetabellen for {date}. Endringer, f.eks. ved ruteendring, er mulige – sjekk før reisen.",
+    "pl": "Połączenie według rozkładu jazdy z dnia {date}. Możliwe zmiany, np. z powodu zmiany rozkładu – sprawdź przed podróżą.",
+    "pt": "Ligação segundo o horário de {date}. São possíveis alterações, p. ex. por mudança de horário – verifique antes da viagem.",
+    "ro": "Legătură conform orarului din {date}. Sunt posibile modificări, de ex. din cauza schimbării orarului – verificați înainte de călătorie.",
+    "ru": "Маршрут по расписанию на {date}. Возможны изменения, например из-за смены расписания, – проверьте перед поездкой.",
+    "tr": "{date} tarihli tarifeye göre bağlantı. Örneğin tarife değişikliği nedeniyle değişiklikler olabilir – lütfen yolculuktan önce kontrol edin.",
+    "ua": "Маршрут за розкладом на {date}. Можливі зміни, наприклад через зміну розкладу, – перевірте перед поїздкою.",
+    "vi": "Kết nối theo lịch trình ngày {date}. Có thể thay đổi, ví dụ do đổi lịch chạy – vui lòng kiểm tra trước khi đi.",
+    "zh": "按{date}的时刻表查询的线路。时刻表调整等可能导致变化，出行前请核实。",
+    "ar": "الرحلة حسب جدول المواعيد ليوم {date}. قد تحدث تغييرات، مثلاً بسبب تغيير الجدول – يُرجى التحقق قبل السفر.",
+    "fa": "مسیر بر اساس جدول زمانی {date}. ممکن است تغییراتی، مثلاً به دلیل تغییر جدول زمانی، رخ دهد – لطفاً پیش از سفر بررسی کنید.",
+    "ta": "{date} கால அட்டவணைப்படி இணைப்பு. கால அட்டவணை மாற்றம் போன்றவற்றால் மாற்றங்கள் இருக்கலாம் – பயணத்திற்கு முன் சரிபார்க்கவும்.",
+    "so": "Isku xirka waxaa lagu saleeyay jadwalka {date}. Isbeddel ayaa dhici kara, tusaale ahaan beddelka jadwalka – fadlan hubi ka hor safarka.",
+    "ti": "መራኸቢ ብመሰረት ሰሌዳ ግዜ {date}። ለውጥታት ክህልዉ ይኽእሉ፣ ንኣብነት ብምቕያር ሰሌዳ ግዜ – በጃኹም ቅድሚ ጉዕዞ ኣረጋግጹ።",
+}
+
+DOC_KEYS = DOC_KEYS + DOC_EXTRA_KEYS + DOC_TRANSIT_KEYS + ("timetable_older",)
 
 DOC_STRINGS: dict[str, dict[str, str]] = {
-    lang: dict(zip(DOC_KEYS, values + _DOC_EXTRA[lang] + _DOC_TRANSIT[lang],
+    lang: dict(zip(DOC_KEYS, values + _DOC_EXTRA[lang] + _DOC_TRANSIT[lang] + (_DOC_TIMETABLE_OLDER[lang],),
                    strict=True))
     for lang, values in _DOC_TABLE.items()
 }

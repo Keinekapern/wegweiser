@@ -174,6 +174,9 @@ def save_defaults(conn: sqlite3.Connection, settings: TransitSettings) -> None:
     db.setting_put(conn, SETTINGS_KEY, json.dumps(settings.to_dict()))
 
 
+FALLBACK_WEEKS = (1, 2)
+
+
 def reference_datetime(settings: TransitSettings, today: date, tz: ZoneInfo) -> datetime:
     """Next occurrence of the reference weekday (from tomorrow on) at the reference time."""
     d = today + timedelta(days=1)
@@ -238,6 +241,13 @@ class TransitPlan:
     alternatives: list[Alternative] = field(default_factory=list)
     wheelchair_issue: bool = False
     reference: str = ""       # ISO datetime used for the search
+    # set when the timetable data did not reach the requested day and an earlier week
+    # was used instead (shortly before a timetable change): the requested ISO datetime
+    requested: str = ""
+
+    @property
+    def reference_date(self) -> date | None:
+        return datetime.fromisoformat(self.reference).date() if self.reference else None
 
     def to_dict(self) -> dict:
         legs = [asdict(leg) | {"stop_icon": f"/static/{stop_icon(leg.mode)}"} for leg in self.legs]
@@ -544,7 +554,9 @@ class TransitousClient:
         cached = db.cache_get(conn, key, self.cache_days)
         if cached is not None:
             payload = json.loads(cached)
-            return summarize(payload["data"], settings.wheelchair, payload["reference"]), True
+            plan = summarize(payload["data"], settings.wheelchair, payload["reference"])
+            plan.requested = payload.get("requested", "")
+            return plan, True
 
         if not self.has_contact:
             raise TransitError(Msg("Für ÖPNV-Abfragen muss ein Kontakt konfiguriert sein "
@@ -570,6 +582,38 @@ class TransitousClient:
             "detailedLegs": "true",
             "language": "uk" if language == "ua" else ("el" if language == "gr" else language),
         }
+        data, used = self._fetch(conn, params, ref)
+        try:
+            plan = summarize(data, settings.wheelchair, used.isoformat())
+        except TransitError:
+            raise
+        except (ValueError, KeyError, TypeError, IndexError) as exc:
+            log.warning("Unexpected Transitous response: %s", exc)
+            raise TransitError(Msg("Die Antwort des ÖPNV-Dienstes war unerwartet.")) from exc
+        requested = ref.isoformat() if used != ref else ""
+        plan.requested = requested
+        db.cache_put(conn, key, json.dumps({"data": data, "reference": used.isoformat(),
+                                            "requested": requested}))
+        return plan, False
+
+    def _fetch(self, conn: sqlite3.Connection, params: dict,
+               ref: datetime) -> tuple[dict, datetime]:
+        """Plan at `ref`; if nothing is found, the same weekday one and two weeks earlier.
+        Shortly before a timetable change the published data often ends before the
+        reference day (the new timetable comes late), and every search would fail."""
+        data = self._request(conn, params | {"time": ref.isoformat()})
+        if data.get("itineraries"):
+            return data, ref
+        for weeks in FALLBACK_WEEKS:
+            earlier = ref - timedelta(weeks=weeks)
+            alt = self._request(conn, params | {"time": earlier.isoformat()})
+            if alt.get("itineraries"):
+                log.info("No connection on %s, using %s (timetable data ends earlier?)",
+                         ref.date(), earlier.date())
+                return alt, earlier
+        return data, ref
+
+    def _request(self, conn: sqlite3.Connection, params: dict) -> dict:
         self.rate_limiter.wait()
         db.usage_increment(conn, SERVICE)
         try:
@@ -583,15 +627,12 @@ class TransitousClient:
                                    detail=f"HTTP {resp.status_code} {_error_detail(resp)}"))
         try:
             data = resp.json()
-            plan = summarize(data, settings.wheelchair, ref.isoformat())
-        except TransitError:
-            raise
-        except (ValueError, KeyError, TypeError, IndexError) as exc:
+            if not isinstance(data, dict):
+                raise ValueError("expected object")
+        except ValueError as exc:
             log.warning("Unexpected Transitous response: %s", exc)
             raise TransitError(Msg("Die Antwort des ÖPNV-Dienstes war unerwartet.")) from exc
-
-        db.cache_put(conn, key, json.dumps({"data": data, "reference": ref.isoformat()}))
-        return plan, False
+        return data
 
 
 @lru_cache(maxsize=1)

@@ -65,5 +65,9 @@
   </div>
   {% endif %}
   {% if route.wheelchair_issue %}<p class="warning">⚠ {{ dt("wheelchair_warning") }}</p>{% endif %}
+  {% if route.requested %}
+  <p class="timetable-note warning">⚠ {{ dt("timetable_older", date=dt.date(route.reference_date)) }}</p>
+  {% else %}
   <p class="timetable-note">{{ dt("timetable_note", date=dt.date(today)) }}</p>
+  {% endif %}
 </section>

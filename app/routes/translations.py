@@ -19,7 +19,8 @@ _CONTEXT_EN = {
     "connection": "heading of the connection", "walk_to_stop": "walking leg to a stop",
     "walk_to_dest": "last walking leg", "direction": "direction of a bus/train",
     "every_min": "frequency (minutes)", "every_hours": "frequency (hours)",
-    "timetable_note": "timetable disclaimer", "platform": "platform/track",
+    "timetable_note": "timetable disclaimer",
+    "timetable_older": "note: connection from an earlier week", "platform": "platform/track",
     "alternatives": "other connections", "roundabout": "enter roundabout, take exit {n}",
 }
 

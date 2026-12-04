@@ -56,17 +56,17 @@ ROUTE_ATTRIBUTION=openrouteservice
 
 ## Aktuell halten
 
-Der NVBW-Fahrplan gilt jeweils nur bis zum nächsten Fahrplanwechsel (Mitte Dezember, oft auch im Juni). Das Skript lädt nur, was sich geändert hat, und warnt, wenn der Fahrplan in weniger als 14 Tagen abläuft.
+Der NVBW-Fahrplan gilt jeweils nur bis zum nächsten Fahrplanwechsel (Mitte Dezember, oft auch im Juni). Das Skript lädt nur, was sich geändert hat, und warnt, wenn der Fahrplan in weniger als 14 Tagen abläuft. Kommt der neue Fahrplan zu spät, findet Wegweiser für Tage nach dem Ende der Daten keine Verbindung; es nimmt dann denselben Wochentag eine oder zwei Wochen früher und schreibt auf den Ausdruck, nach welchem Fahrplantag die Verbindung berechnet ist.
 
 ```sh
 ./update.sh          # neuer Fahrplan? -> MOTIS neu importieren (ÖPNV ca. 2–6 Min. nicht verfügbar)
 ./update.sh --osm    # zusätzlich neue Kartendaten -> auch openrouteservice neu bauen
 ```
 
-Vorschlag für `crontab -e` (nachts, Fahrplan wöchentlich, Karte monatlich):
+Vorschlag für `crontab -e` (nachts; Fahrplan täglich prüfen – geladen wird nur bei Änderung, so kommt ein verspäteter neuer Fahrplan vor dem Fahrplanwechsel rechtzeitig an; Karte monatlich):
 
 ```
-0 3 * * 0   /pfad/zu/wegweiser/selfhost/update.sh       >> /pfad/zu/wegweiser/selfhost/update.log 2>&1
+0 3 * * *   /pfad/zu/wegweiser/selfhost/update.sh       >> /pfad/zu/wegweiser/selfhost/update.log 2>&1
 0 4 1 * *   /pfad/zu/wegweiser/selfhost/update.sh --osm >> /pfad/zu/wegweiser/selfhost/update.log 2>&1
 ```
 
